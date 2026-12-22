@@ -88,12 +88,21 @@ public class IncursionMeteorRenderer extends EntityRenderer<IncursionMeteor> {
      * then smaller ones, a few flat facets where it split), the whole squashed into an uneven boulder; radius about 1.
      */
     static Mesh mesh(int seed) {
+        return mesh(seed, 2, 1);
+    }
+
+    /**
+     * A rock for {@code seed}, split {@code detail} times (1: 80 faces, for small ones seen from far; 2: 320), as rough as
+     * {@code rough} (1: a broken boulder; near 0: almost round, a moon).
+     */
+    static Mesh mesh(int seed, int detail, float rough) {
+        int key = seed * 31 + detail * 7 + Float.floatToIntBits(rough);
         synchronized (MESHES) {
-            return MESHES.computeIfAbsent(seed, IncursionMeteorRenderer::build);
+            return MESHES.computeIfAbsent(key, k -> build(seed, detail, rough));
         }
     }
 
-    private static Mesh build(int seed) {
+    private static Mesh build(int seed, int detail, float rough) {
         float t = (1 + Mth.sqrt(5)) / 2;
         java.util.List<float[]> v = new java.util.ArrayList<>();
         float[][] base = {{-1, t, 0}, {1, t, 0}, {-1, -t, 0}, {1, -t, 0}, {0, -1, t}, {0, 1, t}, {0, -1, -t}, {0, 1, -t}, {t, 0, -1}, {t, 0, 1}, {-t, 0, -1},
@@ -105,7 +114,7 @@ public class IncursionMeteorRenderer extends EntityRenderer<IncursionMeteor> {
         int[][] faces = {{0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8}, {3, 9, 4},
                 {3, 4, 2}, {3, 2, 6}, {3, 6, 8}, {3, 8, 9}, {4, 9, 5}, {2, 4, 11}, {6, 2, 10}, {8, 6, 7}, {9, 8, 1}};
         java.util.List<int[]> f = new java.util.ArrayList<>(java.util.Arrays.asList(faces));
-        for (int pass = 0; pass < 2; pass++) {
+        for (int pass = 0; pass < detail; pass++) {
             Map<Long, Integer> mids = new java.util.HashMap<>();
             java.util.List<int[]> next = new java.util.ArrayList<>();
             for (int[] tri : f) {
@@ -118,19 +127,19 @@ public class IncursionMeteorRenderer extends EntityRenderer<IncursionMeteor> {
             f = next;
         }
         Random r = new Random(seed);
-        float sx = 1, sy = .72f + .25f * r.nextFloat(), sz = .8f + .2f * r.nextFloat();
+        float sx = 1, sy = 1 - rough * (.28f - .25f * r.nextFloat()), sz = 1 - rough * (.2f - .2f * r.nextFloat());
         // Flat facets: where the rock split off a bigger one
         float[][] cuts = new float[3][];
         for (int k = 0; k < 3; k++) {
             float a = r.nextFloat() * Mth.TWO_PI, b = (r.nextFloat() - .5f) * Mth.PI;
-            cuts[k] = new float[]{Mth.cos(a) * Mth.cos(b), Mth.sin(b), Mth.sin(a) * Mth.cos(b), .72f + .15f * r.nextFloat()};
+            cuts[k] = new float[]{Mth.cos(a) * Mth.cos(b), Mth.sin(b), Mth.sin(a) * Mth.cos(b), rough < .5f ? 9 : .72f + .15f * r.nextFloat()};
         }
         int n = v.size();
         float[] pos = new float[n * 3], nrm = new float[n * 3], uv = new float[n * 2];
         for (int i = 0; i < n; i++) {
             float[] p = v.get(i);
-            float d = 1 + .32f * (noise(p[0] * 1.6f + 7, p[1] * 1.6f, p[2] * 1.6f, seed) - .5f) * 2
-                    + .12f * (noise(p[0] * 4.2f, p[1] * 4.2f + 3, p[2] * 4.2f, seed + 1) - .5f) * 2;
+            float d = 1 + rough * (.32f * (noise(p[0] * 1.6f + 7, p[1] * 1.6f, p[2] * 1.6f, seed) - .5f) * 2
+                    + .12f * (noise(p[0] * 4.2f, p[1] * 4.2f + 3, p[2] * 4.2f, seed + 1) - .5f) * 2);
             float x = p[0] * d * sx, y = p[1] * d * sy, z = p[2] * d * sz;
             for (float[] c : cuts) {
                 float along = x * c[0] + y * c[1] + z * c[2];
@@ -157,6 +166,16 @@ public class IncursionMeteorRenderer extends EntityRenderer<IncursionMeteor> {
             float ax = pos[tri[1] * 3] - pos[tri[0] * 3], ay = pos[tri[1] * 3 + 1] - pos[tri[0] * 3 + 1], az = pos[tri[1] * 3 + 2] - pos[tri[0] * 3 + 2];
             float bx = pos[tri[2] * 3] - pos[tri[0] * 3], by = pos[tri[2] * 3 + 1] - pos[tri[0] * 3 + 1], bz = pos[tri[2] * 3 + 2] - pos[tri[0] * 3 + 2];
             float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+            // Turned outward (its points in the order that faces out), so that a drawing that culls back faces keeps it
+            float cx = pos[tri[0] * 3] + pos[tri[1] * 3] + pos[tri[2] * 3], cy = pos[tri[0] * 3 + 1] + pos[tri[1] * 3 + 1] + pos[tri[2] * 3 + 1];
+            float cz = pos[tri[0] * 3 + 2] + pos[tri[1] * 3 + 2] + pos[tri[2] * 3 + 2];
+            if (nx * cx + ny * cy + nz * cz < 0) {
+                tris[i * 3 + 1] = tri[2];
+                tris[i * 3 + 2] = tri[1];
+                nx = -nx;
+                ny = -ny;
+                nz = -nz;
+            }
             for (int k : tri) {
                 nrm[k * 3] += nx;
                 nrm[k * 3 + 1] += ny;

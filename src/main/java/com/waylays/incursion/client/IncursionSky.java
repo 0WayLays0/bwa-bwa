@@ -249,9 +249,10 @@ final class IncursionSky {
                 skyDome(main, red, day);
             }
             if (shown > 0) {
-                // The farther (smaller) first
+                // The farther (smaller) first, each with its moon and the rocks torn off it in front of it
                 for (int k = dirs.length - 1; k >= 0; k--) {
                     world(dirs[k], size(k), shown, day, time, k);
+                    SkyDebris.render(dirs[k], size(k), shown, IncursionClient.approach(), time, keyLight(dirs[k]), IncursionClient.heatColour(), k);
                 }
             }
             if (storm > 0) {

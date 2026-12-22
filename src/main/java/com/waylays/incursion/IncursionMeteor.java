@@ -154,6 +154,7 @@ public class IncursionMeteor extends Entity {
         }
         float power = power();
         level.explode(this, at.x, at.y, at.z, power, true, Level.ExplosionInteraction.TNT);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(level, null, at.x, at.y, at.z, 320, new Incursion.Impact(at.x, at.y, at.z, power));
         IncursionWorld.molten(level, BlockPos.containing(at), Math.max(2, Math.round(power * .8f)));
         level.playSound(null, at.x, at.y, at.z, IncursionSounds.METEOR_IMPACT.get(), SoundSource.WEATHER, 5 + power, .85f + this.random.nextFloat() * .2f);
         level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, at.x, at.y + 1, at.z, 10 + (int) (power * 3), power * .4, .5, power * .4, .02);

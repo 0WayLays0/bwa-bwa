@@ -113,6 +113,7 @@ public final class IncursionClient {
 
     @SubscribeEvent
     public static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
+        ImpactFx.clear();
         state(Incursion.NONE);
         quake = lightning = 0;
     }
@@ -638,6 +639,7 @@ public final class IncursionClient {
             IncursionSky.renderSky(event);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             IncursionSky.renderNear(event);
+            ImpactFx.render(event);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             IncursionSky.renderTears(event);
         }

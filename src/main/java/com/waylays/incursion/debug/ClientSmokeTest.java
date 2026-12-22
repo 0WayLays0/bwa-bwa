@@ -5,7 +5,6 @@ import com.waylays.incursion.Incursion;
 import com.waylays.incursion.IncursionBolt;
 import com.waylays.incursion.IncursionMeteor;
 import com.waylays.incursion.IncursionMod;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -80,32 +79,35 @@ public final class ClientSmokeTest {
         MOMENTS.add(new Moment("omens", 80, p -> startedAgo(p, pre / 2, 1)));
         MOMENTS.add(new Moment("reveal", 80, p -> startedAgo(p, pre + 120, 1)));
         MOMENTS.add(new Moment("approach_30", 60, p -> startedAgo(p, pre + 3600, 1)));
+        MOMENTS.add(new Moment("approach_45", 60, p -> startedAgo(p, pre + 5400, 1)));
         MOMENTS.add(new Moment("approach_60", 60, p -> startedAgo(p, pre + 7200, 1)));
         MOMENTS.add(new Moment("approach_85", 60, p -> startedAgo(p, pre + 10200, 1)));
         MOMENTS.add(new Moment("approach_97", 60, p -> startedAgo(p, pre + 11640, 1)));
         MOMENTS.add(new Moment("two_worlds", 60, p -> startedAgo(p, pre + 7800, 2)));
-        // A meteor falling slowly in front of the camera (third person), then a bolt striking near
-        MOMENTS.add(new Moment("", 10, p -> {
-            startedAgo(p, pre + 6000, 1);
-            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            p.setXRot(-12);
-        }));
+        // A meteor falling slowly in front of the camera, a little to the side, then a bolt striking near
+        MOMENTS.add(new Moment("", 10, p -> startedAgo(p, pre + 6000, 1)));
         MOMENTS.add(new Moment("meteor", 12, p -> {
-            Vec3 look = Vec3.directionFromRotation(-8, p.getYRot());
-            IncursionMeteor.photo(p.serverLevel(), p.getEyePosition().add(look.scale(18)).add(0, 3, 0), new Vec3(.05, -.02, .03), 4.5f);
+            Vec3 look = Vec3.directionFromRotation(-6, p.getYRot());
+            Vec3 side = Vec3.directionFromRotation(0, p.getYRot() + 90);
+            IncursionMeteor.photo(p.serverLevel(), p.getEyePosition().add(look.scale(26)).add(side.scale(5)).add(0, 4, 0), new Vec3(-.04, -.03, .02), 6);
         }));
         MOMENTS.add(new Moment("meteor_close", 20, p -> {
+        }));
+        // A meteor striking 40 blocks ahead: its fireball and its rocks, then its cloud
+        MOMENTS.add(new Moment("impact_fire", 8, p -> {
+            Vec3 look = Vec3.directionFromRotation(0, p.getYRot());
+            Vec3 at = p.position().add(look.scale(40));
+            int y = p.serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new Incursion.Impact(at.x, y, at.z, 9));
+        }));
+        MOMENTS.add(new Moment("impact_cloud", 110, p -> {
         }));
         MOMENTS.add(new Moment("bolt", 3, p -> {
             Vec3 look = Vec3.directionFromRotation(0, p.getYRot());
             Vec3 at = p.position().add(look.scale(26));
             IncursionBolt.strike(p.serverLevel(), new Vec3(at.x, p.getY(), at.z), p.getRandom());
         }));
-        MOMENTS.add(new Moment("", 10, p -> {
-            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
-            p.setXRot(-28);
-            startedAgo(p, pre + 11800, 1);
-        }));
+        MOMENTS.add(new Moment("", 10, p -> startedAgo(p, pre + 11800, 1)));
         // The impact: the slowed last seconds, the shards, the white and its words, the waking up
         MOMENTS.add(new Moment("rush", 30, p -> Incursion.impact(p.server, p.serverLevel().getGameTime() - Incursion.RUSH / 2)));
         MOMENTS.add(new Moment("shards", 6, p -> Incursion.impact(p.server, p.serverLevel().getGameTime() - Incursion.STRIKE - 4)));
@@ -210,7 +212,7 @@ public final class ClientSmokeTest {
         }
         // The head turned on the client (a player's own game decides where it looks): up at the sky, a little less for
         // the meteor and the bolt seen from behind
-        boolean low = m.name().startsWith("meteor") || m.name().equals("bolt") || step == MOMENTS.indexOf(MOMENTS.stream()
+        boolean low = m.name().startsWith("meteor") || m.name().startsWith("impact") || m.name().equals("bolt") || step == MOMENTS.indexOf(MOMENTS.stream()
                 .filter(x -> x.name().equals("meteor")).findFirst().orElse(m)) - 1;
         mc.player.setYRot(0);
         mc.player.setXRot(low ? -12 : -28);

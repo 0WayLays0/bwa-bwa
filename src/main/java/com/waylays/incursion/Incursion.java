@@ -414,7 +414,24 @@ public final class Incursion {
         return 1;
     }
 
+    /** Where a meteor struck, and how hard: each player near draws its fireball, its shock wave and its cloud (ImpactFx). */
+    public record Impact(double x, double y, double z, float power) implements CustomPacketPayload {
+        public static final Type<Impact> TYPE = new Type<>(IncursionMod.id("impact"));
+        public static final StreamCodec<FriendlyByteBuf, Impact> CODEC = CustomPacketPayload.codec((i, b) -> {
+            b.writeDouble(i.x);
+            b.writeDouble(i.y);
+            b.writeDouble(i.z);
+            b.writeFloat(i.power);
+        }, b -> new Impact(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat()));
+
+        @Override
+        public Type<Impact> type() {
+            return TYPE;
+        }
+    }
+
     public static void payloads(PayloadRegistrar r) {
         r.playToClient(State.TYPE, State.CODEC, (s, c) -> c.enqueueWork(() -> com.waylays.incursion.client.IncursionClient.state(s)));
+        r.playToClient(Impact.TYPE, Impact.CODEC, (i, c) -> c.enqueueWork(() -> com.waylays.incursion.client.ImpactFx.add(i.x(), i.y(), i.z(), i.power())));
     }
 }

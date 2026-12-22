@@ -143,7 +143,37 @@ def debris(size=64):
     return _rgba(rgb, np.where(inside, 255, 0))
 
 
+def moon(w=512, h=256):
+    """The other world's moon, mapped round a sphere (U round, V pole to pole): grey regolith, dark seas, craters of all
+    sizes (a dark floor, a bright raised rim, rays round the youngest)."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    base = _tile_noise(w, h, 4, 151, 5)
+    seas = np.clip((_tile_noise(w, h, 3, 152, 4) - .55) / .12, 0, 1)
+    height = .4 * base - .2 * seas
+    rng = np.random.default_rng(153)
+    rays = np.zeros((h, w))
+    for k in range(110):
+        cx, cy = rng.random() * w, (.08 + .84 * rng.random()) * h
+        r = 2 + abs(rng.normal(0, 5 if k > 10 else 12))
+        dx = np.minimum(np.abs(xx - cx), w - np.abs(xx - cx)) * .5
+        dy = yy - cy
+        d = np.hypot(dx, dy) / r
+        bowl = np.clip(1 - d * d, 0, 1)
+        rim = np.exp(-((d - 1.05) / .35) ** 2)
+        height = height - .3 * bowl + .07 * rim
+        if k < 3:
+            a = np.arctan2(dy, dx)
+            rays = np.maximum(rays, np.clip(1 - d / 5, 0, 1) ** 2 * (.5 + .5 * np.cos(a * 11 + k)) ** 4)
+    lit = _shade(height, 4)
+    t = np.clip(.35 + .55 * base - .45 * seas, 0, 1)
+    tone = 55 + 140 * t
+    rgb = np.dstack([tone, tone * .97, tone * .93]) * (.6 + .5 * lit[..., None])
+    rgb = rgb + 35 * rays[..., None]
+    return _rgba(rgb, np.full((h, w), 255))
+
+
 def main():
+    g.save(moon(), TEX + "moon.png")
     g.save(meteor_rock(), TEX + "meteor_rock.png")
     g.save(meteor_cracks(), TEX + "meteor_cracks.png")
     g.save(plasma(), TEX + "plasma.png")
