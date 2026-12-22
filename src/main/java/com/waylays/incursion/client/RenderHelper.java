@@ -24,12 +24,11 @@ public final class RenderHelper {
         float tx = fma(n.m00(), nx, fma(n.m10(), ny, n.m20() * nz));
         float ty = fma(n.m01(), nx, fma(n.m11(), ny, n.m21() * nz));
         float tz = fma(n.m02(), nx, fma(n.m12(), ny, n.m22() * nz));
-        if (!pose.trustedNormals) {
-            float s = org.joml.Math.invsqrt(fma(tx, tx, fma(ty, ty, tz * tz)));
-            tx *= s;
-            ty *= s;
-            tz *= s;
-        }
+        // Always made unit (whether the pose was scaled or not)
+        float s = org.joml.Math.invsqrt(Math.max(1.0E-12f, fma(tx, tx, fma(ty, ty, tz * tz))));
+        tx *= s;
+        ty *= s;
+        tz *= s;
         consumer.addVertex(px, py, pz, argb, u, v, OverlayTexture.NO_OVERLAY, light, tx, ty, tz);
     }
 

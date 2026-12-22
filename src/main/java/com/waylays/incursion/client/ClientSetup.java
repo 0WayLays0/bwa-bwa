@@ -8,7 +8,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /** The incursion's renderers. */
-@EventBusSubscriber(modid = IncursionMod.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = IncursionMod.MODID, value = Dist.CLIENT)
 public final class ClientSetup {
     private ClientSetup() {}
 
