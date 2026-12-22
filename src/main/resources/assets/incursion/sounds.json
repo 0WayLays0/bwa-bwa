@@ -1,0 +1,114 @@
+{
+  "drone": {
+    "subtitle": "subtitles.incursion.drone",
+    "sounds": [
+      {
+        "name": "incursion:incursion/drone"
+      }
+    ]
+  },
+  "braam": {
+    "subtitle": "subtitles.incursion.braam",
+    "sounds": [
+      {
+        "name": "incursion:incursion/braam"
+      }
+    ]
+  },
+  "quake": {
+    "subtitle": "subtitles.incursion.quake",
+    "sounds": [
+      {
+        "name": "incursion:incursion/quake"
+      }
+    ]
+  },
+  "crack": {
+    "subtitle": "subtitles.incursion.crack",
+    "sounds": [
+      {
+        "name": "incursion:incursion/crack"
+      }
+    ]
+  },
+  "thunder": {
+    "subtitle": "subtitles.incursion.thunder",
+    "sounds": [
+      {
+        "name": "incursion:incursion/thunder"
+      }
+    ]
+  },
+  "rush": {
+    "subtitle": "subtitles.incursion.rush",
+    "sounds": [
+      {
+        "name": "incursion:incursion/rush"
+      }
+    ]
+  },
+  "impact": {
+    "subtitle": "subtitles.incursion.impact",
+    "sounds": [
+      {
+        "name": "incursion:incursion/impact"
+      }
+    ]
+  },
+  "ring": {
+    "subtitle": "subtitles.incursion.ring",
+    "sounds": [
+      {
+        "name": "incursion:incursion/ring"
+      }
+    ]
+  },
+  "heartbeat": {
+    "subtitle": "subtitles.incursion.heartbeat",
+    "sounds": [
+      {
+        "name": "incursion:incursion/heartbeat"
+      }
+    ]
+  },
+  "wind": {
+    "subtitle": "subtitles.incursion.wind",
+    "sounds": [
+      {
+        "name": "incursion:incursion/wind"
+      }
+    ]
+  },
+  "meteor_fall": {
+    "subtitle": "subtitles.incursion.meteor_fall",
+    "sounds": [
+      {
+        "name": "incursion:incursion/meteor_fall"
+      }
+    ]
+  },
+  "meteor_impact": {
+    "subtitle": "subtitles.incursion.meteor_impact",
+    "sounds": [
+      {
+        "name": "incursion:incursion/meteor_impact"
+      }
+    ]
+  },
+  "glass": {
+    "subtitle": "subtitles.incursion.glass",
+    "sounds": [
+      {
+        "name": "incursion:incursion/glass"
+      }
+    ]
+  },
+  "type": {
+    "subtitle": "subtitles.incursion.type",
+    "sounds": [
+      {
+        "name": "incursion:incursion/type"
+      }
+    ]
+  }
+}
