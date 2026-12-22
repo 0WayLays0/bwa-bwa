@@ -23,13 +23,15 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * An incursion's bolt striking the ground: a crooked trunk from the storm high above down to the ground, branching,
- * drawn in three lights (a wide glow in the incursion's colour, a pale body, a white-hot core), flickering as real
- * lightning does; a flash on the ground where it strikes.
+ * An incursion's bolt striking the ground: first its leader feeling its way down from the storm (a faint channel, a
+ * bright tip), then the stroke: a crooked trunk from the storm high above down to the ground, branching, drawn in four
+ * lights (the air glowing round it, a wide glow in the incursion's colour, a pale body, a white-hot core), flickering as
+ * real lightning does; where it strikes, the ground lit white, a ball of light standing on it, a ring running out.
  */
 public class IncursionBoltRenderer extends EntityRenderer<IncursionBolt> {
     private static final ResourceLocation STRIP = IncursionMod.id("textures/environment/incursion/bolt.png");
     private static final ResourceLocation FLASH = IncursionMod.id("textures/environment/incursion/meteor_glow.png");
+    private static final ResourceLocation SHOCK = IncursionMod.id("textures/environment/incursion/shock.png");
     /** How bright it is at each tick of its life: it flickers. */
     private static final float[] STROBE = {1, 1, .35f, 1, .8f, .2f, .9f, .5f, .1f, .7f, .3f, .15f, .08f, .03f, 0};
     private static final float HEIGHT = 150;
@@ -102,38 +104,93 @@ public class IncursionBoltRenderer extends EntityRenderer<IncursionBolt> {
 
     @Override
     public void render(IncursionBolt bolt, float yaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        float age = bolt.tickCount + partialTicks;
         float f = STROBE[Mth.clamp(bolt.tickCount, 0, STROBE.length - 1)];
+        // The stepped leader: before the stroke, a faint channel feeling its way down from the storm, a bright tip
+        float leader = Mth.clamp(age / 1.6f, 0, 1);
+        boolean leading = leader < 1;
+        if (leading) {
+            f = .45f;
+        }
         if (f <= .01f) {
             return;
         }
+        float front = HEIGHT * (1 - leader);
         int hc = IncursionClient.heatColour();
         float hr = (hc >> 16 & 255) / 255f, hg = (hc >> 8 & 255) / 255f, hb = (hc & 255) / 255f;
         Vec3 cam = this.entityRenderDispatcher.camera.getPosition().subtract(bolt.getPosition(partialTicks));
-        VertexConsumer v = buffer.getBuffer(IncursionRenderTypes.glow(STRIP));
         PoseStack.Pose pose = poseStack.last();
-        for (float[] s : shape(bolt.seed())) {
-            float w = s[6];
-            ribbon(v, pose, s, cam, 3.2f * w, hr * .45f * f, hg * .45f * f, hb * .5f * f);
-            ribbon(v, pose, s, cam, 1.1f * w, (.65f + .35f * hr) * .8f * f, (.65f + .35f * hg) * .8f * f, (.75f + .25f * hb) * .85f * f);
-            ribbon(v, pose, s, cam, .32f * w + .05f, f, f, f);
+        List<float[]> shape = shape(bolt.seed());
+        VertexConsumer v = buffer.getBuffer(IncursionRenderTypes.glow(STRIP));
+        float lowest = HEIGHT;
+        float[] tip = null;
+        for (float[] s : shape) {
+            if (leading && Math.max(s[1], s[4]) < front) {
+                continue;
+            }
+            float[] seg = s;
+            if (leading && Math.min(s[1], s[4]) < front) {
+                // Cut at the leader's front
+                float t = (s[1] - front) / Math.max(1.0E-4f, s[1] - s[4]);
+                seg = new float[]{s[0], s[1], s[2], Mth.lerp(t, s[0], s[3]), front, Mth.lerp(t, s[2], s[5]), s[6]};
+            }
+            if (seg[4] < lowest) {
+                lowest = seg[4];
+                tip = seg;
+            }
+            float w = seg[6];
+            ribbon(v, pose, seg, cam, 5.5f * w, hr * .22f * f, hg * .22f * f, hb * .3f * f);
+            ribbon(v, pose, seg, cam, 3.2f * w, hr * .45f * f, hg * .45f * f, hb * .5f * f);
+            ribbon(v, pose, seg, cam, 1.1f * w, (.65f + .35f * hr) * .8f * f, (.65f + .35f * hg) * .8f * f, (.75f + .25f * hb) * .85f * f);
+            ribbon(v, pose, seg, cam, .32f * w + .05f, f, f, f);
         }
-        // The flash where it strikes, on the ground and standing
         VertexConsumer g = buffer.getBuffer(IncursionRenderTypes.glow(FLASH));
+        if (leading) {
+            if (tip != null) {
+                glowAt(g, poseStack, tip[3], tip[4], tip[5], 6, 0xFF000000 | 0xE0E8FF);
+            }
+            return;
+        }
+        // The air glowing round the channel, all the way up
+        int air = 0xFF000000 | (int) (255 * Math.min(1, hr * .35f * f + .12f * f)) << 16 | (int) (255 * Math.min(1, hg * .3f * f + .12f * f)) << 8
+                | (int) (255 * Math.min(1, hb * .35f * f + .18f * f));
+        int n = 0;
+        for (float[] s : shape) {
+            if (s[6] >= 1 && n++ % 6 == 0) {
+                glowAt(g, poseStack, s[0], s[1], s[2], 22, air);
+            }
+        }
+        // Where it strikes: the ground lit white, a ball of light standing on it, a ring of light running out
         int flash = 0xFF000000 | (int) (255 * f) << 16 | (int) (235 * f) << 8 | (int) (220 * f);
         float r = 12;
         RenderHelper.vertex(g, pose, -r, .1f, -r, 0, 0, flash, LightTexture.FULL_BRIGHT, 0, 1, 0);
         RenderHelper.vertex(g, pose, -r, .1f, r, 0, 1, flash, LightTexture.FULL_BRIGHT, 0, 1, 0);
         RenderHelper.vertex(g, pose, r, .1f, r, 1, 1, flash, LightTexture.FULL_BRIGHT, 0, 1, 0);
         RenderHelper.vertex(g, pose, r, .1f, -r, 1, 0, flash, LightTexture.FULL_BRIGHT, 0, 1, 0);
+        glowAt(g, poseStack, 0, 2, 0, 18, flash);
+        glowAt(g, poseStack, 0, 1, 0, 6, 0xFFFFFFFF);
+        float ring = 4 + age * 3.5f, rk = Math.max(0, 1 - age / 10);
+        if (rk > 0) {
+            VertexConsumer sh = buffer.getBuffer(IncursionRenderTypes.glow(SHOCK));
+            int rc = 0xFF000000 | (int) (255 * rk * Math.min(1, .5f + hr * .5f)) << 16 | (int) (255 * rk * (.5f + hg * .4f)) << 8 | (int) (255 * rk * .6f);
+            RenderHelper.vertex(sh, pose, -ring, .15f, -ring, 0, 0, rc, LightTexture.FULL_BRIGHT, 0, 1, 0);
+            RenderHelper.vertex(sh, pose, -ring, .15f, ring, 0, 1, rc, LightTexture.FULL_BRIGHT, 0, 1, 0);
+            RenderHelper.vertex(sh, pose, ring, .15f, ring, 1, 1, rc, LightTexture.FULL_BRIGHT, 0, 1, 0);
+            RenderHelper.vertex(sh, pose, ring, .15f, -ring, 1, 0, rc, LightTexture.FULL_BRIGHT, 0, 1, 0);
+        }
+    }
+
+    /** A soft light facing the camera round (x, y, z), {@code size} across. */
+    private void glowAt(VertexConsumer g, PoseStack poseStack, float x, float y, float z, float size, int argb) {
         poseStack.pushPose();
-        poseStack.translate(0, 2, 0);
+        poseStack.translate(x, y, z);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
         PoseStack.Pose up = poseStack.last();
-        float h = 9;
-        RenderHelper.vertex(g, up, -h, -h, 0, 0, 1, flash, LightTexture.FULL_BRIGHT, 0, 0, 1);
-        RenderHelper.vertex(g, up, h, -h, 0, 1, 1, flash, LightTexture.FULL_BRIGHT, 0, 0, 1);
-        RenderHelper.vertex(g, up, h, h, 0, 1, 0, flash, LightTexture.FULL_BRIGHT, 0, 0, 1);
-        RenderHelper.vertex(g, up, -h, h, 0, 0, 0, flash, LightTexture.FULL_BRIGHT, 0, 0, 1);
+        float h = size / 2;
+        RenderHelper.vertex(g, up, -h, -h, 0, 0, 1, argb, LightTexture.FULL_BRIGHT, 0, 0, 1);
+        RenderHelper.vertex(g, up, h, -h, 0, 1, 1, argb, LightTexture.FULL_BRIGHT, 0, 0, 1);
+        RenderHelper.vertex(g, up, h, h, 0, 1, 0, argb, LightTexture.FULL_BRIGHT, 0, 0, 1);
+        RenderHelper.vertex(g, up, -h, h, 0, 0, 0, argb, LightTexture.FULL_BRIGHT, 0, 0, 1);
         poseStack.popPose();
     }
 

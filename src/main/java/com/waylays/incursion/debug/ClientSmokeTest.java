@@ -84,6 +84,16 @@ public final class ClientSmokeTest {
         MOMENTS.add(new Moment("approach_85", 60, p -> startedAgo(p, pre + 10200, 1)));
         MOMENTS.add(new Moment("approach_97", 60, p -> startedAgo(p, pre + 11640, 1)));
         MOMENTS.add(new Moment("two_worlds", 60, p -> startedAgo(p, pre + 7800, 2)));
+        MOMENTS.add(new Moment("", 10, p -> startedAgo(p, pre + 6000, 1)));
+        // A meteor striking 70 blocks ahead: its fireball and its rocks, then its cloud
+        MOMENTS.add(new Moment("impact_fire", 8, p -> {
+            Vec3 look = Vec3.directionFromRotation(0, p.getYRot());
+            Vec3 at = p.position().add(look.scale(70));
+            int y = p.serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new Incursion.Impact(at.x, y, at.z, 9));
+        }));
+        MOMENTS.add(new Moment("impact_cloud", 110, p -> {
+        }));
         // A meteor falling slowly in front of the camera, a little to the side, then a bolt striking near
         MOMENTS.add(new Moment("", 10, p -> startedAgo(p, pre + 6000, 1)));
         MOMENTS.add(new Moment("meteor", 12, p -> {
@@ -93,16 +103,8 @@ public final class ClientSmokeTest {
         }));
         MOMENTS.add(new Moment("meteor_close", 20, p -> {
         }));
-        // A meteor striking 40 blocks ahead: its fireball and its rocks, then its cloud
-        MOMENTS.add(new Moment("impact_fire", 8, p -> {
-            Vec3 look = Vec3.directionFromRotation(0, p.getYRot());
-            Vec3 at = p.position().add(look.scale(40));
-            int y = p.serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z));
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new Incursion.Impact(at.x, y, at.z, 9));
-        }));
-        MOMENTS.add(new Moment("impact_cloud", 110, p -> {
-        }));
         MOMENTS.add(new Moment("bolt", 3, p -> {
+            p.serverLevel().getEntities(com.waylays.incursion.IncursionEntities.METEOR.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
             Vec3 look = Vec3.directionFromRotation(0, p.getYRot());
             Vec3 at = p.position().add(look.scale(26));
             IncursionBolt.strike(p.serverLevel(), new Vec3(at.x, p.getY(), at.z), p.getRandom());
@@ -215,7 +217,7 @@ public final class ClientSmokeTest {
         boolean low = m.name().startsWith("meteor") || m.name().startsWith("impact") || m.name().equals("bolt") || step == MOMENTS.indexOf(MOMENTS.stream()
                 .filter(x -> x.name().equals("meteor")).findFirst().orElse(m)) - 1;
         mc.player.setYRot(0);
-        mc.player.setXRot(low ? -12 : -28);
+        mc.player.setXRot(m.name().startsWith("impact") ? -15 : low ? -12 : -28);
     }
 
     /** The last frame drawn logged as base64 JPEG lines, halved. */

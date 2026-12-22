@@ -357,12 +357,12 @@ public class IncursionMeteorRenderer extends EntityRenderer<IncursionMeteor> {
         // The bow shock: plasma piled up in front of it, torn back along its sides
         VertexConsumer plasma = buffer.getBuffer(IncursionRenderTypes.glow(PLASMA));
         float flow = age * .09f;
-        cone(plasma, p, fall, scale * 1.35f, s * 4.2f, scale * .25f, s * 1.9f, flow, argb(1, flicker, .95f * flicker, .85f * flicker),
-                argb(1, hr * .25f, hg * .12f, hb * .06f));
-        cone(plasma, p, fall, scale * 1.55f, s * 6.5f, scale * .45f, s * 2.8f, flow * .7f + .3f, argb(1, hr * .9f, hg * .6f, hb * .4f), argb(1, 0, 0, 0));
+        cone(plasma, p, fall, scale * 1.3f, s * 3.2f, scale * .3f, s * 1.1f, flow, argb(1, .8f * flicker, .75f * flicker, .65f * flicker),
+                argb(1, hr * .2f, hg * .1f, hb * .05f));
+        cone(plasma, p, fall, scale * 1.45f, s * 4.6f, scale * .5f, s * 1.6f, flow * .7f + .3f, argb(1, hr * .7f, hg * .45f, hb * .3f), argb(1, 0, 0, 0));
         // A white-hot streak just behind it
         VertexConsumer flame = buffer.getBuffer(IncursionRenderTypes.glow(FLAME));
-        streak(flame, p, new Vector3f(fall).mul(scale * .3f), new Vector3f(fall).mul(-s * 7), cam, s * .55f, s * .9f, argb(1, 1, .95f, .8f),
+        streak(flame, p, new Vector3f(fall).mul(scale * .3f), new Vector3f(fall).mul(-s * 4.5f), cam, s * .38f, s * .55f, argb(1, .85f, .8f, .65f),
                 argb(1, hr * .5f, hg * .3f, hb * .15f), -age * .25f, 1.5f - age * .25f);
         // Splinters torn off it, burning, falling behind
         for (int k = 0; k < 4; k++) {

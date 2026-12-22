@@ -85,8 +85,8 @@ final class SkyDebris {
         float ang = (float) Math.toRadians(Math.min(deg, 80));
         List<Body> bodies = new ArrayList<>();
         // The moon: beside the world, drifting slowly along its way round it, whole, then broken
-        float orbit = 2.35f + (float) (time * .0025) + k * 2.6f;
-        float moonBeta = Math.min(1.45f, ang * 1.75f + .12f);
+        float orbit = 2.8f + (float) (time * .0025) + k * 2.6f;
+        float moonBeta = Math.min(1.45f, ang * 1.55f + .1f);
         Vector3f moonDir = around(dir, ru[0], ru[1], moonBeta, orbit);
         Vector3f moonAt = new Vector3f(moonDir).mul(MOON_DIST);
         float moonSize = MOON_DIST * Mth.sin(ang) * .24f + 2.2f;
@@ -142,7 +142,7 @@ final class SkyDebris {
         // Far to near (nothing is drawn with depth here): the moon behind the rocks in front of it
         bodies.sort(Comparator.comparingDouble(b -> -b.at().lengthSquared()));
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.enableCull();
+        RenderSystem.disableCull();
         RenderSystem.defaultBlendFunc();
         float hr = (hc >> 16 & 255) / 255f, hg = (hc >> 8 & 255) / 255f, hb = (hc & 255) / 255f;
         Vector3f toWorld = new Vector3f(dir);
@@ -153,7 +153,6 @@ final class SkyDebris {
             draw(b);
         }
         // Their cracks and burning sides: light added (no order needed)
-        RenderSystem.disableCull();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         RenderSystem.setShaderTexture(0, CRACKS);
         BufferBuilder glow = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -201,6 +200,9 @@ final class SkyDebris {
         Vector3f p = new Vector3f(), n = new Vector3f();
         float tint = body.moon() ? 1 : .9f;
         for (int i = 0; i < t.length; i += 3) {
+            if (!facing(body, pos, nrm, t, i)) {
+                continue;
+            }
             for (int q = 0; q < 4; q++) {
                 int vi = t[i + Math.min(q, 2)];
                 body.turn().transform(p.set(pos[vi * 3], pos[vi * 3 + 1], pos[vi * 3 + 2])).mul(body.size()).add(body.at());
@@ -223,6 +225,9 @@ final class SkyDebris {
         float pulse = (float) (.8 + .2 * Math.sin(time * 3 + body.size()));
         float repeat = body.moon() ? 3 : 1;
         for (int i = 0; i < t.length; i += 3) {
+            if (!facing(body, pos, nrm, t, i)) {
+                continue;
+            }
             for (int q = 0; q < 4; q++) {
                 int vi = t[i + Math.min(q, 2)];
                 body.turn().transform(p.set(pos[vi * 3], pos[vi * 3 + 1], pos[vi * 3 + 2])).mul(body.size() * 1.01f).add(body.at());
@@ -232,6 +237,26 @@ final class SkyDebris {
                         .setColor(Math.min(1, hr * k + .2f * k), Math.min(1, hg * k + .1f * k), Math.min(1, hb * k), body.alpha());
             }
         }
+    }
+
+    /**
+     * Whether triangle {@code i} of a body faces us (we are at the origin): only those drawn, the body being drawn with no
+     * depth (its far side would show through).
+     */
+    private static boolean facing(Body body, float[] pos, float[] nrm, int[] t, int i) {
+        float nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0;
+        for (int q = 0; q < 3; q++) {
+            int vi = t[i + q];
+            nx += nrm[vi * 3];
+            ny += nrm[vi * 3 + 1];
+            nz += nrm[vi * 3 + 2];
+            cx += pos[vi * 3];
+            cy += pos[vi * 3 + 1];
+            cz += pos[vi * 3 + 2];
+        }
+        Vector3f n = body.turn().transform(new Vector3f(nx, ny, nz));
+        Vector3f c = body.turn().transform(new Vector3f(cx / 3, cy / 3, cz / 3)).mul(body.size()).add(body.at());
+        return n.dot(c) < 0;
     }
 
     private static void billboard(BufferBuilder b, Vector3f at, float size, float r, float g, float bl, float a) {

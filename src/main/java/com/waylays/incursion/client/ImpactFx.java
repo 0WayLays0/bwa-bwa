@@ -119,7 +119,6 @@ public final class ImpactFx {
         try {
             // The rocks thrown out, as bodies (they write depth, the rest does not)
             RenderSystem.depthMask(true);
-            RenderSystem.enableCull();
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, ROCK);
@@ -128,7 +127,6 @@ public final class ImpactFx {
                 ejecta(rocks, im, cam, now, hr, hg, hb);
             }
             draw(rocks);
-            RenderSystem.disableCull();
             RenderSystem.depthMask(false);
             // The dust cloud (see-through, far puffs first)
             RenderSystem.defaultBlendFunc();
@@ -231,6 +229,22 @@ public final class ImpactFx {
             int[] tris = m.tris();
             float hot = 1 - IncursionClient.smooth(20, 110, t);
             for (int k = 0; k < tris.length; k += 3) {
+                // Only its faces turned to us (the camera at the origin)
+                float fx = 0, fy = 0, fz = 0, cx = 0, cy = 0, cz = 0;
+                for (int q = 0; q < 3; q++) {
+                    int vi = tris[k + q];
+                    fx += nrm[vi * 3];
+                    fy += nrm[vi * 3 + 1];
+                    fz += nrm[vi * 3 + 2];
+                    cx += pos[vi * 3];
+                    cy += pos[vi * 3 + 1];
+                    cz += pos[vi * 3 + 2];
+                }
+                turn.transform(n.set(fx, fy, fz));
+                turn.transform(p.set(cx / 3, cy / 3, cz / 3)).mul(size).add(at).add(ox, oy, oz);
+                if (n.dot(p) >= 0) {
+                    continue;
+                }
                 for (int q = 0; q < 4; q++) {
                     int vi = tris[k + Math.min(q, 2)];
                     turn.transform(p.set(pos[vi * 3], pos[vi * 3 + 1], pos[vi * 3 + 2])).mul(size).add(at).add(ox, oy, oz);

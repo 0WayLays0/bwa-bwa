@@ -662,6 +662,9 @@ final class IncursionSky {
         float bodyR = green ? .06f : .1f, bodyG = green ? .09f : .07f, bodyB = green ? .08f : .075f;
         float dim = .45f + .55f * day;
         float thinOut = IncursionClient.smooth(.6f, 1, IncursionClient.approach());
+        // The clouds part round the other world (its face seen through the hole, their edges lit by it); less so once it
+        // fills the sky
+        float disc = (float) Math.toRadians(size(0)), parted = .9f - .55f * IncursionClient.smooth(.75f, .97f, IncursionClient.approach());
         // Where bolts light the clouds from inside: their middles, and how bright
         List<float[]> lit = new ArrayList<>();
         for (Bolt b : BOLTS) {
@@ -695,7 +698,10 @@ final class IncursionSky {
                             float uu = n[0] / lift * scale + scroll, vv = n[2] / lift * scale + scroll * .37f;
                             float toward = Math.max(0, n[0] * main.x + n[1] * main.y + n[2] * main.z);
                             float t2 = toward * toward;
-                            float thin = (1 - .8f * t2 * t2 * t2) * (1 - .45f * thinOut * Math.min(1, toward * 2));
+                            float apart = (float) Math.acos(Mth.clamp(toward, -1, 1));
+                            float inDisc = IncursionClient.smooth(disc * .98f, disc * .72f, apart) * parted;
+                            float edge = (float) Math.exp(-Math.pow((apart - disc * 1.04f) / (.12f + disc * .25f), 2));
+                            float thin = (1 - .8f * t2 * t2 * t2) * (1 - .45f * thinOut * Math.min(1, toward * 2)) * (1 - inDisc);
                             float horizon = IncursionClient.smooth(-.12f, .05f, n[1]);
                             // Lit from inside where a bolt runs
                             float inside = 0;
@@ -711,7 +717,8 @@ final class IncursionSky {
                                 g = Math.min(1, bodyG * dim * tone + inside * .45f);
                                 bl = Math.min(1, bodyB * dim * tone + inside * .55f);
                             } else {
-                                float glow = (.2f + 1.3f * t2 + IncursionClient.lightning * .6f + inside * 1.5f) * storm * horizon * (.6f + .2f * layer);
+                                float glow = (.12f + .25f * t2 + .9f * edge + IncursionClient.lightning * .6f + inside * 1.5f) * storm * horizon * (.45f + .15f * layer)
+                                        * (1 - inDisc);
                                 a = Math.min(1, glow);
                                 r = Mth.lerp(Math.min(1, inside), rgbR(hc), .85f);
                                 g = Mth.lerp(Math.min(1, inside), rgbG(hc) * .9f + .1f, .85f);
@@ -1538,7 +1545,18 @@ final class IncursionSky {
     /** A band along a trail's points (the newest first), facing the camera, {@code width} and {@code alpha} by age. */
     private static void strip(BufferBuilder b, Trail t, Vec3 cam, double now, float life, Along width, Along alpha, float r, float g, float bl,
                               float repeat, double scroll) {
-        double[][] pts = t.points.toArray(new double[0][]);
+        // Points too close together dropped (a slow one's path would twist the band about)
+        double[][] all = t.points.toArray(new double[0][]);
+        java.util.ArrayList<double[]> kept = new java.util.ArrayList<>();
+        double minStep = Math.max(.35, t.size * .25);
+        for (int k = all.length - 1; k >= 0; k--) {
+            double[] last = kept.isEmpty() ? null : kept.get(kept.size() - 1);
+            if (last == null || k == 0 || Math.abs(all[k][0] - last[0]) + Math.abs(all[k][1] - last[1]) + Math.abs(all[k][2] - last[2]) >= minStep) {
+                kept.add(all[k]);
+            }
+        }
+        java.util.Collections.reverse(kept);
+        double[][] pts = kept.toArray(new double[0][]);
         int n = pts.length;
         if (n < 2) {
             return;
