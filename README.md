@@ -18,6 +18,25 @@ la mise en scène, les modèles, les textures (générées par `tools/`), les so
 | `/incursion fin [texte\|aucune]` | Le texte tapé à la machine dans le blanc de l'impact (`\|` sépare les phrases ; par défaut « C'est donc comme ça que tout va se finir ? »). |
 | `/incursion musique [son\|aucune]` | Une musique jouée en boucle chez tous les joueurs pendant l'incursion : n'importe quel son du jeu ou d'un pack de ressources (ex. `minecraft:music_disc.otherside`), coupée net au silence avant l'impact. |
 
+## Ce qu'on voit
+
+- **L'autre monde** : une vraie planète (jour, nuit et villes éclairées, nuages qui tournent, relief qui apparaît quand
+  elle remplit le ciel, villes en feu puis failles de lave), son halo, son atmosphère qui brûle au contact de la nôtre.
+- **Sa lune** (modèle 3D) : intacte au début, puis sa croûte se fissure de lumière, puis elle est déchirée en morceaux
+  qui s'égrènent le long de son orbite, dans un nuage de poussière.
+- **Une ceinture de rochers** (modèles 3D) arrachés à sa croûte, qui tournent autour d'elle, de plus en plus nombreux,
+  leur face tournée vers elle brûlante.
+- **Les météores** (modèles 3D) : roches basaltiques aux formes uniques, face avant chauffée à blanc, fissures en fusion,
+  onde de choc en plasma, éclats arrachés, traînée de feu puis colonne de fumée.
+- **Les impacts** : flash, boule de feu, onde de choc au sol, rochers projetés en arcs qui retombent en brûlant, cratère
+  en fusion, puis colonne de poussière qui monte en champignon, éclairée par le feu, puis grise, puis qui se dissipe.
+- **Les éclairs** : traceur qui descend de l'orage, puis l'arc ramifié (air lumineux, halo, corps, cœur blanc),
+  boule de lumière et anneau au sol.
+- **L'orage** : trois couches de nuages en volume, qui s'écartent autour de l'autre monde, éclairées par lui et par
+  les éclairs ; ciel qui se déchire en montrant le monde à l'envers ; ombre de la planète sur le sol.
+
+À reprendre : tout près d'un impact, le nuage de poussière est trop épais et trop long, il peut cacher l'écran.
+
 Vue par tous les joueurs de la dimension où elle a été lancée ; gardée avec le monde (elle continue après un
 redémarrage) ; chaque écran calcule où elle en est depuis l'heure du jeu, donc tout le monde voit la même chose.
 
